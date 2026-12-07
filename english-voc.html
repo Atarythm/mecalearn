@@ -64,32 +64,32 @@
   <body>
     <main class="container">
       <header>
-        <h1>Révision de vocabulaire</h1>
+        <h1>Wortschatz Lernen</h1>
         <span class="badge" id="wordCount">…</span>
       </header>
 
       <div class="card">
         <div class="progress-row">
-          <span>Progression</span>
-          <span id="progressLabel">0 / 0 maîtrisés</span>
+          <span>Wo stehe ich jetzt?</span>
+          <span id="progressLabel">0 / 0 gelernt</span>
         </div>
         <div class="progress-track"><div class="progress-fill" id="progressFill" style="width:0%"></div></div>
-        <p class="hint">Un mot est maîtrisé après 3 bonnes réponses consécutives. Votre progression est enregistrée sur cet appareil.</p>
+        <p class="hint">Ein Wort oder ein Satz gilt nach drei richtigen Antworten als gelernt.</p>
       </div>
 
       <div class="tabs">
         <button data-tab="flashcards" class="active">Flashcards</button>
-        <button data-tab="quiz">QCM</button>
-        <button data-tab="manage">Base de mots</button>
+        <button data-tab="quiz">Multiple-Choice Fragen</button>
+        <button data-tab="manage">Wörter-Datenbank</button>
       </div>
 
       <section class="panel active" id="panel-flashcards">
         <p class="counter" id="cardCounter"></p>
         <button class="flashcard" id="flashcard"></button>
-        <p class="hint" style="text-align:center">Cliquez sur la carte pour révéler la traduction.</p>
+        <p class="hint" style="text-align:center">Auf der Karte tippen, um die Antwort zu sehen.</p>
         <div class="btn-row">
-          <button class="btn btn-outline" id="btnAgain">À revoir</button>
-          <button class="btn btn-primary" id="btnKnown">Je savais</button>
+          <button class="btn btn-outline" id="btnAgain">Muss es noch lernen</button>
+          <button class="btn btn-primary" id="btnKnown">Das weiss ich</button>
         </div>
       </section>
 
