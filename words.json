@@ -1,5 +1,5 @@
 [
-  { "id": "w01", "front": "skyscraper", "back": "der Wolkenkratzer" },
+  { "id": "w01", "front": "skyscraper", "back": "der Wolkenkratzer" ,"image":"https://images.unsplash.com/photo-1785788361028-cd2ff8a5523e?w=600&q=80"  },
   { "id": "w02", "front": "church", "back": "die Kirche" },
   { "id": "w03", "front": "bridge", "back": "die Brücke" },
   { "id": "w04", "front": "museum", "back": "das Museum" },
