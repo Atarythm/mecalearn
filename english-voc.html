@@ -192,15 +192,22 @@
       function renderFlashcard() {
         const card = flashQueue[flashIndex % Math.max(flashQueue.length, 1)];
         const el = document.getElementById("flashcard");
+
         if (!card) {
           el.textContent = "La base centrale de mots est vide.";
           return;
         }
+
         document.getElementById("cardCounter").textContent =
           "Karte " + ((flashIndex % flashQueue.length) + 1) + " / " + flashQueue.length;
+
+        // Déterminer les langues selon le sens choisi
+        const question = reverse ? card.back : card.front;
+        const answer = reverse ? card.front : card.back;
+
         el.innerHTML =
           (card.image ? '<img src="' + card.image + '" alt="">' : "") +
-          "<span>" + (flipped ? card.back : card.front) + "</span>";
+          "<span>" + (flipped ? answer : question) + "</span>";
       }
 
       document.getElementById("btnReverse").addEventListener("click", () => {
