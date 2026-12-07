@@ -1,0 +1,312 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Révision de vocabulaire</title>
+    <style>
+      :root {
+        font-family: Inter, system-ui, -apple-system, sans-serif;
+        color: #0f172a;
+        background: #f8fafc;
+      }
+      * { box-sizing: border-box; }
+      body { margin: 0; }
+      .container { max-width: 640px; margin: 0 auto; padding: 24px 16px 48px; }
+      header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+      header h1 { font-size: 22px; margin: 0; }
+      .badge { background: #e2e8f0; color: #475569; font-size: 13px; padding: 4px 10px; border-radius: 999px; }
+      .card { background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 16px; box-shadow: 0 1px 2px rgba(0,0,0,0.05); }
+      .progress-row { display: flex; justify-content: space-between; font-size: 14px; margin-bottom: 8px; }
+      .progress-track { background: #e2e8f0; border-radius: 999px; height: 8px; overflow: hidden; }
+      .progress-fill { background: #2563eb; height: 100%; transition: width 0.3s; }
+      .hint { font-size: 12px; color: #64748b; margin-top: 8px; }
+      .tabs { display: flex; background: #e2e8f0; border-radius: 10px; padding: 4px; margin: 20px 0; }
+      .tabs button { flex: 1; border: 0; background: transparent; padding: 8px 4px; font-size: 14px; border-radius: 8px; cursor: pointer; color: #475569; }
+      .tabs button.active { background: #fff; color: #0f172a; font-weight: 600; box-shadow: 0 1px 2px rgba(0,0,0,0.08); }
+      .panel { display: none; }
+      .panel.active { display: block; }
+      .flashcard {
+        width: 100%; min-height: 220px; border: 1px solid #e2e8f0; border-radius: 14px;
+        background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+        display: flex; flex-direction: column; align-items: center; justify-content: center;
+        gap: 16px; padding: 24px; cursor: pointer; text-align: center; font-size: 24px; font-weight: 600;
+      }
+      .flashcard img { height: 130px; width: 100%; object-fit: cover; border-radius: 10px; }
+      .counter { text-align: center; font-size: 13px; color: #64748b; margin-bottom: 8px; }
+      .btn-row { display: flex; gap: 12px; margin-top: 12px; }
+      .btn { flex: 1; border: 0; border-radius: 10px; padding: 12px; font-size: 15px; cursor: pointer; }
+      .btn-primary { background: #2563eb; color: #fff; }
+      .btn-outline { background: #fff; color: #0f172a; border: 1px solid #cbd5e1; }
+      .btn:hover { filter: brightness(0.96); }
+      .qcard { text-align: center; padding: 24px 16px; margin-bottom: 16px; }
+      .qlabel { font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: #94a3b8; margin-bottom: 4px; }
+      .qtext { font-size: 24px; font-weight: 600; margin: 0; }
+      .qmeta { display: flex; justify-content: space-between; font-size: 13px; color: #64748b; margin-bottom: 12px; }
+      .options { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+      @media (max-width: 480px) { .options { grid-template-columns: 1fr; } }
+      .option { text-align: left; border: 1px solid #e2e8f0; border-radius: 10px; padding: 14px; background: #fff; cursor: pointer; font-size: 14px; box-shadow: 0 1px 2px rgba(0,0,0,0.05); }
+      .option:hover { background: #f1f5f9; }
+      .option.correct { background: #dcfce7; border-color: #4ade80; }
+      .option.wrong { background: #fee2e2; border-color: #f87171; }
+      .option.dim { opacity: 0.6; }
+      .wordlist { max-height: 320px; overflow-y: auto; margin-top: 12px; }
+      .wordrow { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px solid #f1f5f9; }
+      .wordrow img { height: 40px; width: 40px; object-fit: cover; border-radius: 6px; flex-shrink: 0; }
+      .wordrow .texts { min-width: 0; flex: 1; }
+      .wordrow .front { font-size: 14px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      .wordrow .back { font-size: 13px; color: #64748b; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      .wordrow .status { font-size: 12px; color: #94a3b8; flex-shrink: 0; }
+      .btn-sm { flex: none; width: auto; padding: 8px 14px; margin-top: 12px; font-size: 13px; }
+      .empty { text-align: center; color: #64748b; padding: 32px 16px; }
+    </style>
+  </head>
+  <body>
+    <main class="container">
+      <header>
+        <h1>Révision de vocabulaire</h1>
+        <span class="badge" id="wordCount">…</span>
+      </header>
+
+      <div class="card">
+        <div class="progress-row">
+          <span>Progression</span>
+          <span id="progressLabel">0 / 0 maîtrisés</span>
+        </div>
+        <div class="progress-track"><div class="progress-fill" id="progressFill" style="width:0%"></div></div>
+        <p class="hint">Un mot est maîtrisé après 3 bonnes réponses consécutives. Votre progression est enregistrée sur cet appareil.</p>
+      </div>
+
+      <div class="tabs">
+        <button data-tab="flashcards" class="active">Flashcards</button>
+        <button data-tab="quiz">QCM</button>
+        <button data-tab="manage">Base de mots</button>
+      </div>
+
+      <section class="panel active" id="panel-flashcards">
+        <p class="counter" id="cardCounter"></p>
+        <button class="flashcard" id="flashcard"></button>
+        <p class="hint" style="text-align:center">Cliquez sur la carte pour révéler la traduction.</p>
+        <div class="btn-row">
+          <button class="btn btn-outline" id="btnAgain">À revoir</button>
+          <button class="btn btn-primary" id="btnKnown">Je savais</button>
+        </div>
+      </section>
+
+      <section class="panel" id="panel-quiz"></section>
+
+      <section class="panel" id="panel-manage">
+        <div class="card">
+          <p class="hint" id="sourceNote" style="margin-top:0"></p>
+          <p class="hint" style="margin-top:0">La liste ci-dessous est gérée de manière centrale (fichier words.json). Les utilisateurs peuvent la consulter et réviser, mais pas la modifier.</p>
+          <div class="wordlist" id="wordlist"></div>
+          <button class="btn btn-outline btn-sm" id="btnReset">Réinitialiser ma progression</button>
+        </div>
+      </section>
+    </main>
+
+    <script>
+      // ─── Configuration ────────────────────────────────────────────────
+      const CENTRAL_URL = "words.json"; // Fichier central déployé à côté de index.html
+      const PROGRESS_KEY = "flashcards-html-progression";
+
+      const SAMPLE_WORDS = [
+        { id: "w1", front: "Hello", back: "Bonjour" },
+        { id: "w2", front: "Thank you", back: "Merci" },
+        { id: "w3", front: "Good morning", back: "Bonjour (le matin)",
+          image: "https://images.unsplash.com/photo-1470252649378-9c29740c9fa8?w=600&q=80" },
+        { id: "w4", front: "How much does it cost?", back: "Combien ça coûte ?" },
+        { id: "w5", front: "Where is the station?", back: "Où est la gare ?",
+          image: "https://images.unsplash.com/photo-1474487548417-781cb71495f3?w=600&q=80" },
+        { id: "w6", front: "I would like a coffee", back: "Je voudrais un café",
+          image: "https://images.unsplash.com/photo-1509042239860-f550ce710b93?w=600&q=80" }
+      ];
+
+      // ─── État ─────────────────────────────────────────────────────────
+      let words = [];
+      let progress = JSON.parse(localStorage.getItem(PROGRESS_KEY) || "{}");
+      let flashIndex = 0;
+      let flipped = false;
+      let flashQueue = [];
+      let quiz = null; // { target, options }
+      let picked = null;
+      let score = 0;
+      let asked = 0;
+
+      function saveProgress() {
+        localStorage.setItem(PROGRESS_KEY, JSON.stringify(progress));
+      }
+
+      function shuffle(arr) {
+        const a = [...arr];
+        for (let i = a.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [a[i], a[j]] = [a[j], a[i]];
+        }
+        return a;
+      }
+
+      // ─── Chargement de la base centrale ───────────────────────────────
+      fetch(CENTRAL_URL)
+        .then((r) => { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
+        .then((data) => {
+          words = data;
+          document.getElementById("sourceNote").textContent = "Base centrale chargée (words.json).";
+        })
+        .catch(() => {
+          words = SAMPLE_WORDS;
+          document.getElementById("sourceNote").textContent =
+            "Fichier words.json introuvable à côté de cette page : jeu de démonstration affiché. Déposez words.json dans le même dossier pour utiliser votre propre base.";
+        })
+        .finally(init);
+
+      function init() {
+        document.getElementById("wordCount").textContent = words.length + " mots";
+        flashQueue = shuffle(words);
+        renderProgress();
+        renderFlashcard();
+        renderWordlist();
+        newQuiz();
+      }
+
+      // ─── Progression ──────────────────────────────────────────────────
+      function updateProgress(id, known) {
+        const p = progress[id] || { known: 0, seen: 0 };
+        progress[id] = { seen: p.seen + 1, known: known ? Math.min(p.known + 1, 3) : 0 };
+        saveProgress();
+        renderProgress();
+        renderWordlist();
+      }
+
+      function renderProgress() {
+        const mastered = words.filter((w) => (progress[w.id]?.known ?? 0) >= 3).length;
+        document.getElementById("progressLabel").textContent = mastered + " / " + words.length + " maîtrisés";
+        document.getElementById("progressFill").style.width =
+          (words.length ? (mastered / words.length) * 100 : 0) + "%";
+      }
+
+      // ─── Flashcards ───────────────────────────────────────────────────
+      function renderFlashcard() {
+        const card = flashQueue[flashIndex % Math.max(flashQueue.length, 1)];
+        const el = document.getElementById("flashcard");
+        if (!card) {
+          el.textContent = "La base centrale de mots est vide.";
+          return;
+        }
+        document.getElementById("cardCounter").textContent =
+          "Carte " + ((flashIndex % flashQueue.length) + 1) + " / " + flashQueue.length;
+        el.innerHTML =
+          (card.image ? '<img src="' + card.image + '" alt="">' : "") +
+          "<span>" + (flipped ? card.back : card.front) + "</span>";
+      }
+
+      document.getElementById("flashcard").addEventListener("click", () => {
+        flipped = !flipped;
+        renderFlashcard();
+      });
+
+      function answerFlashcard(known) {
+        const card = flashQueue[flashIndex % Math.max(flashQueue.length, 1)];
+        if (!card) return;
+        updateProgress(card.id, known);
+        flipped = false;
+        flashIndex++;
+        renderFlashcard();
+      }
+
+      document.getElementById("btnKnown").addEventListener("click", () => answerFlashcard(true));
+      document.getElementById("btnAgain").addEventListener("click", () => answerFlashcard(false));
+
+      // ─── QCM ──────────────────────────────────────────────────────────
+      function newQuiz() {
+        if (words.length < 4) {
+          document.getElementById("panel-quiz").innerHTML =
+            '<div class="card empty">Le QCM nécessite au moins 4 mots dans la base centrale.</div>';
+          return;
+        }
+        const pool = shuffle(words);
+        quiz = { target: pool[0], options: shuffle([pool[0], ...shuffle(pool.slice(1)).slice(0, 3)]) };
+        picked = null;
+        renderQuiz();
+      }
+
+      function renderQuiz() {
+        const panel = document.getElementById("panel-quiz");
+        panel.innerHTML =
+          '<div class="qmeta"><span>Question ' + (asked + 1) + '</span><span>Score : ' + score + ' / ' + asked + '</span></div>' +
+          '<div class="card qcard"><p class="qlabel">Traduisez</p><p class="qtext">' + quiz.target.front + '</p></div>' +
+          '<div class="options" id="options"></div>';
+        const box = document.getElementById("options");
+        quiz.options.forEach((opt) => {
+          const b = document.createElement("button");
+          b.className = "option";
+          b.textContent = opt.back;
+          b.addEventListener("click", () => pick(opt.id, b));
+          box.appendChild(b);
+        });
+        if (picked) {
+          const next = document.createElement("button");
+          next.className = "btn btn-primary";
+          next.style.marginTop = "16px";
+          next.textContent = "Question suivante";
+          next.addEventListener("click", () => { asked++; newQuiz(); });
+          panel.appendChild(next);
+        }
+      }
+
+      function pick(id, btn) {
+        if (picked) return;
+        picked = id;
+        asked++;
+        const correct = id === quiz.target.id;
+        if (correct) score++;
+        updateProgress(quiz.target.id, correct);
+        document.querySelectorAll("#options .option").forEach((el) => {
+          const optId = quiz.options.find((o) => o.back === el.textContent).id;
+          if (optId === quiz.target.id) el.classList.add("correct");
+          else if (el === btn) el.classList.add("wrong");
+          else el.classList.add("dim");
+        });
+        renderQuizMeta();
+      }
+
+      function renderQuizMeta() {
+        const meta = document.querySelector("#panel-quiz .qmeta");
+        if (meta) meta.innerHTML = "<span>Question " + asked + "</span><span>Score : " + score + " / " + asked + "</span>";
+      }
+
+      // ─── Base de mots ─────────────────────────────────────────────────
+      function renderWordlist() {
+        const list = document.getElementById("wordlist");
+        list.innerHTML = "";
+        words.forEach((w) => {
+          const p = progress[w.id];
+          const row = document.createElement("div");
+          row.className = "wordrow";
+          row.innerHTML =
+            (w.image ? '<img src="' + w.image + '" alt="">' : "") +
+            '<div class="texts"><div class="front">' + w.front + '</div><div class="back">' + w.back + "</div></div>" +
+            '<span class="status">' + (p ? p.known + "/3" : "nouveau") + "</span>";
+          list.appendChild(row);
+        });
+      }
+
+      document.getElementById("btnReset").addEventListener("click", () => {
+        progress = {};
+        saveProgress();
+        renderProgress();
+        renderWordlist();
+      });
+
+      // ─── Onglets ──────────────────────────────────────────────────────
+      document.querySelectorAll(".tabs button").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          document.querySelectorAll(".tabs button").forEach((b) => b.classList.remove("active"));
+          document.querySelectorAll(".panel").forEach((p) => p.classList.remove("active"));
+          btn.classList.add("active");
+          document.getElementById("panel-" + btn.dataset.tab).classList.add("active");
+        });
+      });
+    </script>
+  </body>
+</html>
