@@ -99,9 +99,9 @@
       <section class="panel" id="panel-manage">
         <div class="card">
           <p class="hint" id="sourceNote" style="margin-top:0"></p>
-          <p class="hint" style="margin-top:0">La liste ci-dessous est gérée de manière centrale (fichier words.json). Les utilisateurs peuvent la consulter et réviser, mais pas la modifier.</p>
+          <p class="hint" style="margin-top:0">Diese Liste wird zentral bewirtschaftet (Datei words.json). Benutzer können diese anschauen aber nicht ändern.</p>
           <div class="wordlist" id="wordlist"></div>
-          <button class="btn btn-outline btn-sm" id="btnReset">Réinitialiser ma progression</button>
+          <button class="btn btn-outline btn-sm" id="btnReset">Lernstand zurücksetzen</button>
         </div>
       </section>
     </main>
@@ -153,12 +153,12 @@
         .then((r) => { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
         .then((data) => {
           words = data;
-          document.getElementById("sourceNote").textContent = "Base centrale chargée (words.json).";
+          document.getElementById("sourceNote").textContent = "Wörterdatenbak geladen. (words.json).";
         })
         .catch(() => {
           words = SAMPLE_WORDS;
           document.getElementById("sourceNote").textContent =
-            "Fichier words.json introuvable à côté de cette page : jeu de démonstration affiché. Déposez words.json dans le même dossier pour utiliser votre propre base.";
+            "Datei words.json nicht gefunden : Demoversion wird angezeigt.";
         })
         .finally(init);
 
@@ -194,7 +194,7 @@
       const el = document.getElementById("flashcard");
 
       if (!card) {
-        el.textContent = "La base centrale de mots est vide.";
+        el.textContent = "Die Wörterdatenbank ist leer.";
         return;
       }
 
@@ -244,7 +244,7 @@
       function newQuiz() {
         if (words.length < 4) {
           document.getElementById("panel-quiz").innerHTML =
-            '<div class="card empty">Le QCM nécessite au moins 4 mots dans la base centrale.</div>';
+            '<div class="card empty">MC-Fragen benötigen mindestens 4 Wörter.</div>';
           return;
         }
         const pool = shuffle(words);
@@ -256,7 +256,7 @@
       function renderQuiz() {
         const panel = document.getElementById("panel-quiz");
         panel.innerHTML =
-          '<div class="qmeta"><span>Question ' + (asked + 1) + '</span><span>Score : ' + score + ' / ' + asked + '</span></div>' +
+          '<div class="qmeta"><span>Frage ' + (asked + 1) + '</span><span>Score : ' + score + ' / ' + asked + '</span></div>' +
           '<div class="card qcard"><p class="qlabel">Übersetze</p><p class="qtext">' + quiz.target.front + '</p></div>' +
           '<div class="options" id="options"></div>';
         const box = document.getElementById("options");
@@ -271,7 +271,7 @@
           const next = document.createElement("button");
           next.className = "btn btn-primary";
           next.style.marginTop = "16px";
-          next.textContent = "Question suivante";
+          next.textContent = "Nächste Frage";
           next.addEventListener("click", () => { asked++; newQuiz(); });
           panel.appendChild(next);
         }
@@ -295,7 +295,7 @@
 
       function renderQuizMeta() {
         const meta = document.querySelector("#panel-quiz .qmeta");
-        if (meta) meta.innerHTML = "<span>Question " + asked + "</span><span>Score : " + score + " / " + asked + "</span>";
+        if (meta) meta.innerHTML = "<span>Frage " + asked + "</span><span>Score : " + score + " / " + asked + "</span>";
       }
 
       // ─── Base de mots ─────────────────────────────────────────────────
