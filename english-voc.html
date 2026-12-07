@@ -91,6 +91,7 @@
           <button class="btn btn-outline" id="btnAgain">Muss es noch lernen</button>
           <button class="btn btn-primary" id="btnKnown">Das weiss ich</button>
         </div>
+         <button class="btn btn-outline btn-sm" id="btnReverse" style="width:100%">Aktuell : Deutsch → English (Tippen zum wechseln)</button>
       </section>
 
       <section class="panel" id="panel-quiz"></section>
@@ -128,6 +129,7 @@
       let flashIndex = 0;
       let flipped = false;
       let flashQueue = [];
+      let reverse = false; // si false anglais ==> allemand ; true allemand ==> anglais
       let quiz = null; // { target, options }
       let picked = null;
       let score = 0;
@@ -164,6 +166,7 @@
         document.getElementById("wordCount").textContent = words.length + " Wörter";
         flashQueue = shuffle(words);
         renderProgress();
+        renderReverseLabel();
         renderFlashcard();
         renderWordlist();
         newQuiz();
@@ -200,6 +203,20 @@
           "<span>" + (flipped ? card.back : card.front) + "</span>";
       }
 
+      document.getElementById("btnReverse").addEventListener("click", () => {
+        reverse = !reverse;
+        flipped = false;
+        flashQueue = shuffle(words);
+        flashIndex = 0;
+        renderReverseLabel();
+        renderFlashcard();
+      });
+
+      function renderReverseLabel() {
+        document.getElementById("btnReverse").textContent = reverse
+          ? "Aktuell : Deutsch → Englisch (Tippen zum wechseln)"
+          : "Aktuell : Englisch → Deutsch (Tippen zum wechseln)";
+        }
       document.getElementById("flashcard").addEventListener("click", () => {
         flipped = !flipped;
         renderFlashcard();
@@ -234,7 +251,7 @@
         const panel = document.getElementById("panel-quiz");
         panel.innerHTML =
           '<div class="qmeta"><span>Question ' + (asked + 1) + '</span><span>Score : ' + score + ' / ' + asked + '</span></div>' +
-          '<div class="card qcard"><p class="qlabel">Traduisez</p><p class="qtext">' + quiz.target.front + '</p></div>' +
+          '<div class="card qcard"><p class="qlabel">Übersetze</p><p class="qtext">' + quiz.target.front + '</p></div>' +
           '<div class="options" id="options"></div>';
         const box = document.getElementById("options");
         quiz.options.forEach((opt) => {
