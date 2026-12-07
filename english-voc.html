@@ -111,14 +111,14 @@
       const PROGRESS_KEY = "flashcards-html-progression";
 
       const SAMPLE_WORDS = [
-        { id: "w1", front: "Hello", back: "Bonjour" },
-        { id: "w2", front: "Thank you", back: "Merci" },
-        { id: "w3", front: "Good morning", back: "Bonjour (le matin)",
+        { id: "w1", front: "Hello", back: "Hallo" },
+        { id: "w2", front: "Thank you", back: "Danke" },
+        { id: "w3", front: "Good morning", back: "Guten Morgen",
           image: "https://images.unsplash.com/photo-1470252649378-9c29740c9fa8?w=600&q=80" },
-        { id: "w4", front: "How much does it cost?", back: "Combien ça coûte ?" },
-        { id: "w5", front: "Where is the station?", back: "Où est la gare ?",
+        { id: "w4", front: "How much does it cost?", back: "Wieviel kostet es?" },
+        { id: "w5", front: "Where is the station?", back: "Wo ist der Bahnhof?",
           image: "https://images.unsplash.com/photo-1474487548417-781cb71495f3?w=600&q=80" },
-        { id: "w6", front: "I would like a coffee", back: "Je voudrais un café",
+        { id: "w6", front: "I would like a coffee", back: "Ich möchte einen Kaffee",
           image: "https://images.unsplash.com/photo-1509042239860-f550ce710b93?w=600&q=80" }
       ];
 
@@ -161,7 +161,7 @@
         .finally(init);
 
       function init() {
-        document.getElementById("wordCount").textContent = words.length + " mots";
+        document.getElementById("wordCount").textContent = words.length + " Wörter";
         flashQueue = shuffle(words);
         renderProgress();
         renderFlashcard();
@@ -180,7 +180,7 @@
 
       function renderProgress() {
         const mastered = words.filter((w) => (progress[w.id]?.known ?? 0) >= 3).length;
-        document.getElementById("progressLabel").textContent = mastered + " / " + words.length + " maîtrisés";
+        document.getElementById("progressLabel").textContent = mastered + " / " + words.length + " gelernt";
         document.getElementById("progressFill").style.width =
           (words.length ? (mastered / words.length) * 100 : 0) + "%";
       }
@@ -194,7 +194,7 @@
           return;
         }
         document.getElementById("cardCounter").textContent =
-          "Carte " + ((flashIndex % flashQueue.length) + 1) + " / " + flashQueue.length;
+          "Karte " + ((flashIndex % flashQueue.length) + 1) + " / " + flashQueue.length;
         el.innerHTML =
           (card.image ? '<img src="' + card.image + '" alt="">' : "") +
           "<span>" + (flipped ? card.back : card.front) + "</span>";
