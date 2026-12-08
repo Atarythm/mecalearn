@@ -1,0 +1,225 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Questionnaire de vocabulaire</title>
+    <style>
+      :root {
+        font-family: Inter, system-ui, -apple-system, sans-serif;
+        color: #0f172a;
+        background: #f8fafc;
+      }
+      * { box-sizing: border-box; }
+      body { margin: 0; }
+      .container { max-width: 560px; margin: 0 auto; padding: 24px 16px 48px; }
+      header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+      header h1 { font-size: 20px; margin: 0; }
+      .badge { background: #e2e8f0; color: #475569; font-size: 13px; padding: 4px 10px; border-radius: 999px; }
+      .qmeta { display: flex; justify-content: space-between; align-items: center; font-size: 13px; color: #64748b; margin-bottom: 12px; }
+      .progress-track { background: #e2e8f0; border-radius: 999px; height: 6px; overflow: hidden; margin-bottom: 20px; }
+      .progress-fill { background: #2563eb; height: 100%; transition: width 0.3s; }
+      .qcard {
+        background: #fff; border: 1px solid #e2e8f0; border-radius: 14px;
+        box-shadow: 0 1px 3px rgba(0,0,0,0.06); text-align: center; padding: 28px 16px; margin-bottom: 16px;
+      }
+      .qlabel { font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: #94a3b8; margin-bottom: 6px; }
+      .qtext { font-size: 26px; font-weight: 700; margin: 0; }
+      .options { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+      @media (max-width: 480px) { .options { grid-template-columns: 1fr; } }
+      .option {
+        text-align: left; border: 1px solid #e2e8f0; border-radius: 10px; padding: 14px;
+        background: #fff; cursor: pointer; font-size: 15px; box-shadow: 0 1px 2px rgba(0,0,0,0.05);
+      }
+      .option:hover { background: #f1f5f9; }
+      .option.chosen { background: #dbeafe; border-color: #2563eb; }
+      .btn {
+        width: 100%; border: 0; border-radius: 10px; padding: 14px; margin-top: 16px;
+        font-size: 15px; cursor: pointer; background: #2563eb; color: #fff;
+      }
+      .btn:hover { filter: brightness(0.96); }
+      .empty { text-align: center; color: #64748b; padding: 32px 16px;
+        background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; }
+      /* Résultats */
+      .result-head { text-align: center; background: #fff; border: 1px solid #e2e8f0;
+        border-radius: 14px; padding: 28px 16px; margin-bottom: 20px; }
+      .result-pct { font-size: 44px; font-weight: 800; color: #1d4ed8; }
+      .result-verdict { font-size: 20px; font-weight: 700; margin-top: 4px; }
+      .result-score { font-size: 14px; color: #64748b; margin-top: 8px; }
+      .review { margin-bottom: 8px; border-radius: 10px; padding: 12px 14px; font-size: 14px; }
+      .review.good { background: #dcfce7; }
+      .review.bad { background: #fee2e2; }
+      .review .word { font-weight: 600; }
+      .review .answers { font-size: 13px; color: #334155; margin-top: 2px; }
+      .review .mark { float: right; font-weight: 700; }
+      .review.good .mark { color: #15803d; }
+      .review.bad .mark { color: #b91c1c; }
+      h2.section { font-size: 16px; margin: 24px 0 12px; }
+      .btn-outline { background: #fff; color: #0f172a; border: 1px solid #cbd5e1; }
+    </style>
+  </head>
+  <body>
+    <main class="container">
+      <header>
+        <h1>Questionnaire</h1>
+        <span class="badge" id="wordCount">…</span>
+      </header>
+      <div id="stage"></div>
+    </main>
+
+    <script>
+      // ─── Configuration : même base centrale que les autres pages ───────
+      const CENTRAL_URL = "words.json";
+      const QUESTION_COUNT = 15;
+
+      const SAMPLE_WORDS = [
+        { id: "w1", front: "Hello", back: "Bonjour" },
+        { id: "w2", front: "Thank you", back: "Merci" },
+        { id: "w3", front: "Good morning", back: "Bonjour (le matin)",
+          image: "https://images.unsplash.com/photo-1470252649378-9c29740c9fa8?w=600&q=80" },
+        { id: "w4", front: "How much does it cost?", back: "Combien ça coûte ?" },
+        { id: "w5", front: "Where is the station?", back: "Où est la gare ?",
+          image: "https://images.unsplash.com/photo-1474487548417-781cb71495f3?w=600&q=80" },
+        { id: "w6", front: "I would like a coffee", back: "Je voudrais un café",
+          image: "https://images.unsplash.com/photo-1509042239860-f550ce710b93?w=600&q=80" }
+      ];
+
+      // ─── État ─────────────────────────────────────────────────────────
+      let words = [];
+      let questions = []; // [{ target, options }]
+      let answers = [];   // [{ target, chosenId, chosen, correct }]
+      let index = 0;
+
+      function shuffle(arr) {
+        const a = [...arr];
+        for (let i = a.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [a[i], a[j]] = [a[j], a[i]];
+        }
+        return a;
+      }
+
+      // ─── Chargement de la base centrale partagée ──────────────────────
+      fetch(CENTRAL_URL)
+        .then((r) => { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
+        .then((data) => { words = data; })
+        .catch(() => { words = SAMPLE_WORDS; })
+        .finally(start);
+
+      function start() {
+        document.getElementById("wordCount").textContent = words.length + " mots";
+        if (words.length < 4) {
+          document.getElementById("stage").innerHTML =
+            '<div class="empty">Le questionnaire nécessite au moins 4 mots dans words.json.</div>';
+          return;
+        }
+        questions = buildQuestions();
+        answers = [];
+        index = 0;
+        showQuestion();
+      }
+
+      // 15 mots au hasard ; s'il y a moins de 15 mots, on prend toute la base
+      function buildQuestions() {
+        const picked = shuffle(words).slice(0, Math.min(QUESTION_COUNT, words.length));
+        return picked.map((target) => {
+          const distractors = shuffle(words.filter((w) => w.id !== target.id)).slice(0, 3);
+          return { target, options: shuffle([target, ...distractors]) };
+        });
+      }
+
+      // ─── Affichage d'une question ─────────────────────────────────────
+      function showQuestion() {
+        const q = questions[index];
+        const stage = document.getElementById("stage");
+        const pct = Math.round((index / questions.length) * 100);
+        stage.innerHTML =
+          '<div class="qmeta"><span>Question ' + (index + 1) + " / " + questions.length + '</span><span id="chosenLabel"></span></div>' +
+          '<div class="progress-track"><div class="progress-fill" style="width:' + pct + '%"></div></div>' +
+          '<div class="qcard"><p class="qlabel">Choisissez la traduction allemande de</p><p class="qtext">' + q.target.front + "</p></div>" +
+          '<div class="options" id="options"></div>' +
+          '<button class="btn" id="btnNext" style="display:none"></button>';
+
+        const box = document.getElementById("options");
+        q.options.forEach((opt) => {
+          const b = document.createElement("button");
+          b.className = "option";
+          b.textContent = opt.back;
+          b.addEventListener("click", () => choose(opt, b));
+          box.appendChild(b);
+        });
+      }
+
+      function choose(opt, btn) {
+        if (answers[index]) return; // une seule réponse par question
+        const q = questions[index];
+        answers[index] = {
+          target: q.target,
+          chosen: opt.back,
+          correct: opt.id === q.target.id
+        };
+        btn.classList.add("chosen");
+        document.getElementById("chosenLabel").textContent = "Réponse enregistrée";
+
+        const nextBtn = document.getElementById("btnNext");
+        nextBtn.style.display = "block";
+        nextBtn.textContent = index + 1 < questions.length ? "Question suivante" : "Voir le résultat";
+        nextBtn.addEventListener("click", () => {
+          index++;
+          index < questions.length ? showQuestion() : showResult();
+        });
+      }
+
+      // ─── Résultat final ───────────────────────────────────────────────
+      function showResult() {
+        const score = answers.filter((a) => a.correct).length;
+        const pct = Math.round((score / answers.length) * 100);
+        const verdict =
+          pct === 100 ? "Parfait" :
+          pct >= 90  ? "Excellent" :
+          pct >= 80  ? "Très bien" :
+          pct >= 70  ? "Bien" :
+          pct >= 60  ? "Assez bien" :
+          pct >= 50  ? "Passable" :
+                       "À retravailler";
+
+        const stage = document.getElementById("stage");
+        stage.innerHTML =
+          '<div class="result-head">' +
+            '<div class="result-pct">' + pct + "%</div>" +
+            '<div class="result-verdict">' + verdict + "</div>" +
+            '<div class="result-score">' + score + " bonne" + (score > 1 ? "s" : "") + " réponse" + (score > 1 ? "s" : "") +
+              " sur " + answers.length + "</div>" +
+          "</div>" +
+          '<h2 class="section">Détail des réponses</h2>' +
+          '<div id="review"></div>' +
+          '<button class="btn" id="btnRestart">Nouveau questionnaire</button>' +
+          '<button class="btn btn-outline" id="btnAgain">Revoir mes erreurs</button>';
+
+        const review = document.getElementById("review");
+        answers.forEach((a) => {
+          const div = document.createElement("div");
+          div.className = "review " + (a.correct ? "good" : "bad");
+          div.innerHTML =
+            '<span class="mark">' + (a.correct ? "✓" : "✗") + "</span>" +
+            '<div class="word">' + a.target.front + "</div>" +
+            '<div class="answers">Correct : ' + a.target.back +
+              (a.correct ? "" : " — Votre réponse : " + a.chosen) + "</div>";
+          review.appendChild(div);
+        });
+
+        document.getElementById("btnRestart").addEventListener("click", start);
+        document.getElementById("btnAgain").addEventListener("click", () => {
+          // Nouveau questionnaire composé uniquement des mots ratés
+          const missed = answers.filter((a) => !a.correct).map((a) => a.target);
+          if (missed.length < 4) { start(); return; }
+          words = shuffle(words.filter((w) => !missed.includes(w))).concat(missed);
+          questions = buildQuestions();
+          answers = [];
+          index = 0;
+          showQuestion();
+        });
+      }
+    </script>
+  </body>
+</html>
