@@ -1,34 +1,90 @@
-<!DOCTYPE html>
-<html>
+<!doctype html>
+<html lang="de">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Vokabeln: Startseite</title>
+    <style>
+      :root {
+        font-family: Inter, system-ui, -apple-system, sans-serif;
+        color: #0f172a;
+        background: #f8fafc;
+      }
+      * { box-sizing: border-box; }
+      body { margin: 0; }
+      .container { max-width: 560px; margin: 0 auto; padding: 32px 16px 48px; }
+      header { text-align: center; margin-bottom: 28px; }
+      header h1 { font-size: 26px; margin: 0 0 8px; }
+      header p { font-size: 14px; color: #64748b; margin: 0; }
+      .menu { display: flex; flex-direction: column; gap: 14px; }
+      .menu-btn {
+        display: flex; align-items: center; gap: 16px;
+        background: #fff; border: 1px solid #e2e8f0; border-radius: 14px;
+        padding: 18px 20px; text-decoration: none; color: #0f172a;
+        box-shadow: 0 1px 3px rgba(0,0,0,0.06); transition: background 0.15s;
+      }
+      .menu-btn:hover { background: #f1f5f9; }
+      .icon {
+        width: 48px; height: 48px; border-radius: 12px; flex-shrink: 0;
+        display: flex; align-items: center; justify-content: center; font-size: 24px;
+      }
+      .icon.blue { background: #dbeafe; }
+      .icon.green { background: #dcfce7; }
+      .icon.amber { background: #fef3c7; }
+      .icon.violet { background: #ede9fe; }
+      .menu-btn .texts { flex: 1; min-width: 0; }
+      .menu-btn .title { font-size: 16px; font-weight: 600; }
+      .menu-btn .desc { font-size: 13px; color: #64748b; margin-top: 2px; }
+      .arrow { color: #94a3b8; font-size: 18px; flex-shrink: 0; }
+      footer { text-align: center; font-size: 12px; color: #94a3b8; margin-top: 28px; }
+    </style>
+  </head>
+  <body>
+    <main class="container">
+      <header>
+        <h1>Englisch-Deutsche Vokabeln</h1>
+        <p>Einheit 3: Down Fifth Avenue — Wählen Sie Ihren Übungsmodus</p>
+      </header>
 
-<head>
-<style>
-h1 {
-display: block;
-font-size: 4em;
-margin-top: 0.67em;
-margin-bottom: 0.67em;
-margin-left: 0;
-margin-right: 0;
-font-weight: bold;
-}
-p {
-display: block;
-font-size: 3em;
-margin-top: 0.67em;
-margin-bottom: 0.67em;
-margin-left: 0;
-margin-right: 0;
-color: #3366cc
-}
-</style>
-<title>MeCaLearn</title>
-</head>
-<body>
+      <div class="menu">
+        <a class="menu-btn" href="apprentissage.html">
+          <div class="icon green">📖</div>
+          <div class="texts">
+            <div class="title">Lernen</div>
+            <div class="desc">Karten entdecken: Englisch, Bild, Deutsch — in zufälliger Reihenfolge</div>
+          </div>
+          <div class="arrow">›</div>
+        </a>
 
-<h1>Hier kommt ein Titel</h1>
-<p><a href="english-voc.html">Karteikarten</a></p>
-<p><a href="mc-fragen.html">Multiple-Choice Fragen</a></p>
+        <a class="menu-btn" href="index.html">
+          <div class="icon blue">🃏</div>
+          <div class="texts">
+            <div class="title">Wiederholung (Lernkarten)</div>
+            <div class="desc">Karten umdrehen und angeben, ob Sie es wussten — mit Lernfortschritt</div>
+          </div>
+          <div class="arrow">›</div>
+        </a>
 
-</body>
+        <a class="menu-btn" href="mc-fragen.html">
+          <div class="icon amber">📝</div>
+          <div class="texts">
+            <div class="title">Multiple-Choice-Test</div>
+            <div class="desc">15 zufällige Wörter, Ergebnis in Prozent mit Antwortübersicht</div>
+          </div>
+          <div class="arrow">›</div>
+        </a>
+
+        <!-- <a class="menu-btn" href="ecriture.html">
+          <div class="icon violet">✍️</div>
+          <div class="texts">
+            <div class="title">Schreibtest</div>
+            <div class="desc">10 Wörter auf Englisch schreiben, mit Toleranz für kleine Fehler</div>
+          </div>
+          <div class="arrow">›</div>
+        </a>
+      </div> -->
+
+      <footer>Wörter und Sätze aus dem Lehrbuch — alle Seiten nutzen dieselbe Datei words.json</footer>
+    </main>
+  </body>
 </html>
