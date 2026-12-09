@@ -79,7 +79,7 @@
 
       <div class="tabs">
         <button data-tab="flashcards" class="active">Flashcards</button>
-        <button data-tab="quiz">Multiple-Choice Fragen</button>
+        <!-- <button data-tab="quiz">Multiple-Choice Fragen</button> -->
         <button data-tab="manage">Wörter-Datenbank</button>
       </div>
 
@@ -94,7 +94,7 @@
          <button class="btn btn-outline btn-sm" id="btnReverse" style="width:100%">Aktuell : Deutsch → English (Tippen zum wechseln)</button>
       </section>
 
-      <section class="panel" id="panel-quiz"></section>
+      <!-- <section class="panel" id="panel-quiz"></section> -->
 
       <section class="panel" id="panel-manage">
         <div class="card">
@@ -169,7 +169,7 @@
         renderReverseLabel();
         renderFlashcard();
         renderWordlist();
-        newQuiz();
+        // newQuiz();
       }
 
       // ─── Progression ──────────────────────────────────────────────────
@@ -241,62 +241,62 @@
       document.getElementById("btnAgain").addEventListener("click", () => answerFlashcard(false));
 
       // ─── QCM ──────────────────────────────────────────────────────────
-      function newQuiz() {
-        if (words.length < 4) {
-          document.getElementById("panel-quiz").innerHTML =
-            '<div class="card empty">MC-Fragen benötigen mindestens 4 Wörter.</div>';
-          return;
-        }
-        const pool = shuffle(words);
-        quiz = { target: pool[0], options: shuffle([pool[0], ...shuffle(pool.slice(1)).slice(0, 3)]) };
-        picked = null;
-        renderQuiz();
-      }
+      // function newQuiz() {
+      //   if (words.length < 4) {
+      //     document.getElementById("panel-quiz").innerHTML =
+      //       '<div class="card empty">MC-Fragen benötigen mindestens 4 Wörter.</div>';
+      //     return;
+      //   }
+      //   const pool = shuffle(words);
+      //   quiz = { target: pool[0], options: shuffle([pool[0], ...shuffle(pool.slice(1)).slice(0, 3)]) };
+      //   picked = null;
+      //   renderQuiz();
+      // }
 
-      function renderQuiz() {
-        const panel = document.getElementById("panel-quiz");
-        panel.innerHTML =
-          '<div class="qmeta"><span>Frage ' + (asked + 1) + '</span><span>Score : ' + score + ' / ' + asked + '</span></div>' +
-          '<div class="card qcard"><p class="qlabel">Übersetze</p><p class="qtext">' + quiz.target.front + '</p></div>' +
-          '<div class="options" id="options"></div>';
-        const box = document.getElementById("options");
-        quiz.options.forEach((opt) => {
-          const b = document.createElement("button");
-          b.className = "option";
-          b.textContent = opt.back;
-          b.addEventListener("click", () => pick(opt.id, b));
-          box.appendChild(b);
-        });
-        if (picked) {
-          const next = document.createElement("button");
-          next.className = "btn btn-primary";
-          next.style.marginTop = "16px";
-          next.textContent = "Nächste Frage";
-          next.addEventListener("click", () => { asked++; newQuiz(); });
-          panel.appendChild(next);
-        }
-      }
+      // function renderQuiz() {
+      //   const panel = document.getElementById("panel-quiz");
+      //   panel.innerHTML =
+      //     '<div class="qmeta"><span>Frage ' + (asked + 1) + '</span><span>Score : ' + score + ' / ' + asked + '</span></div>' +
+      //     '<div class="card qcard"><p class="qlabel">Übersetze</p><p class="qtext">' + quiz.target.front + '</p></div>' +
+      //     '<div class="options" id="options"></div>';
+      //   const box = document.getElementById("options");
+      //   quiz.options.forEach((opt) => {
+      //     const b = document.createElement("button");
+      //     b.className = "option";
+      //     b.textContent = opt.back;
+      //     b.addEventListener("click", () => pick(opt.id, b));
+      //     box.appendChild(b);
+      //   });
+      //   if (picked) {
+      //     const next = document.createElement("button");
+      //     next.className = "btn btn-primary";
+      //     next.style.marginTop = "16px";
+      //     next.textContent = "Nächste Frage";
+      //     next.addEventListener("click", () => { asked++; newQuiz(); });
+      //     panel.appendChild(next);
+      //   }
+      // }
 
-      function pick(id, btn) {
-        if (picked) return;
-        picked = id;
-        asked++;
-        const correct = id === quiz.target.id;
-        if (correct) score++;
-        updateProgress(quiz.target.id, correct);
-        document.querySelectorAll("#options .option").forEach((el) => {
-          const optId = quiz.options.find((o) => o.back === el.textContent).id;
-          if (optId === quiz.target.id) el.classList.add("correct");
-          else if (el === btn) el.classList.add("wrong");
-          else el.classList.add("dim");
-        });
-        renderQuizMeta();
-      }
+      // function pick(id, btn) {
+      //   if (picked) return;
+      //   picked = id;
+      //   asked++;
+      //   const correct = id === quiz.target.id;
+      //   if (correct) score++;
+      //   updateProgress(quiz.target.id, correct);
+      //   document.querySelectorAll("#options .option").forEach((el) => {
+      //     const optId = quiz.options.find((o) => o.back === el.textContent).id;
+      //     if (optId === quiz.target.id) el.classList.add("correct");
+      //     else if (el === btn) el.classList.add("wrong");
+      //     else el.classList.add("dim");
+      //   });
+      //   renderQuizMeta();
+      // }
 
-      function renderQuizMeta() {
-        const meta = document.querySelector("#panel-quiz .qmeta");
-        if (meta) meta.innerHTML = "<span>Frage " + asked + "</span><span>Score : " + score + " / " + asked + "</span>";
-      }
+      // function renderQuizMeta() {
+      //   const meta = document.querySelector("#panel-quiz .qmeta");
+      //   if (meta) meta.innerHTML = "<span>Frage " + asked + "</span><span>Score : " + score + " / " + asked + "</span>";
+      // }
 
       // ─── Base de mots ─────────────────────────────────────────────────
       function renderWordlist() {
