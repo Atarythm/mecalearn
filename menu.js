@@ -39,9 +39,10 @@
 function injectMenu(currentPage) {
   const links = [
     { href: "index.html",       label: "Startseite" },
+    { href: "worter-lernen.html", label: "Wörter lernen"},
     { href: "english-voc.html", label: "Vokabeltrainer" },
-    { href: "mc-fragen.html",   label: "MC-Fragen" },
-    { href: "worter-lernen.html", label: "Wörter lernen"}
+    { href: "mc-fragen.html",   label: "MC-Fragen" }
+
   ];
 
   const nav = document.createElement("nav");
