@@ -63,6 +63,10 @@
       <div id="menu-placeholder"></div>
       <header>
         <h1>Fragebogen</h1>
+        <div style="display:flex; gap:10px; margin-bottom:16px;">
+          <button class="btn" id="btnDirection" style="flex:1; margin-top:0; font-size:13px; padding:10px;"></button>
+          <button class="btn" id="btnFilter" style="flex:1; margin-top:0; font-size:13px; padding:10px;"></button>
+        </div>
         <span class="badge" id="wordCount">…</span>
       </header>
       <div id="stage"></div>
@@ -71,6 +75,9 @@
     <script>
       // ─── Configuration : même base centrale que les autres pages ───────
       const CENTRAL_URL = "words.json";
+      const WORD_PATTERN = /^u3-w\d+$/; // identifiants des cartes de mots (u3-w…), pas les phrases (u3-s…)
+      let direction = "en-de";  // "en-de" : anglais → allemand ; "de-en" : allemand → anglais
+      let onlyWords = false;    // true : questionnaire limité aux mots
       const QUESTION_COUNT = 15;
 
       const SAMPLE_WORDS = [
@@ -107,28 +114,50 @@
         .catch(() => { words = SAMPLE_WORDS; })
         .finally(start);
 
-      function start() {
-        document.getElementById("wordCount").textContent = words.length + " Wörter";
-        if (words.length < 4) {
-          document.getElementById("stage").innerHTML =
-            '<div class="empty">Der Fragebogen benötigt mindestens 4 Wörter in words.json.</div>';
-          return;
-        }
-        questions = buildQuestions();
-        answers = [];
-        index = 0;
-        showQuestion();
-      }
-
+        function start() {
+    updateButtons();
+    document.getElementById("wordCount").textContent = words.length + " Wörter";
+    const pool = onlyWords ? words.filter((w) => WORD_PATTERN.test(w.id)) : words;
+    if (pool.length < 4) {
+      document.getElementById("stage").innerHTML =
+        '<div class="empty">Für diesen Filter sind mindestens 4 Wörter nötig.</div>';
+      return;
+    }
+    questions = buildQuestions(pool);
+    answers = [];
+    index = 0;
+    showQuestion();
+  }
+  function currentPool() {
+  return onlyWords ? words.filter((w) => WORD_PATTERN.test(w.id)) : words;
+}
       // 15 mots au hasard ; s'il y a moins de 15 mots, on prend toute la base
-      function buildQuestions() {
-        const picked = shuffle(words).slice(0, Math.min(QUESTION_COUNT, words.length));
-        return picked.map((target) => {
-          const distractors = shuffle(words.filter((w) => w.id !== target.id)).slice(0, 3);
-          return { target, options: shuffle([target, ...distractors]) };
-        });
-      }
+      function buildQuestions(pool) {
+  const picked = shuffle(pool).slice(0, Math.min(QUESTION_COUNT, pool.length));
+  return picked.map((target) => {
+    const distractors = shuffle(pool.filter((w) => w.id !== target.id)).slice(0, 3);
+    return { target, options: shuffle([target, ...distractors]) };
+  });
+}
+      // ---- Affichage et comportement des boutons
+      function updateButtons() {
+          document.getElementById("btnDirection").textContent =
+            direction === "en-de" ? "Richtung: Englisch → Deutsch" : "Richtung: Deutsch → Englisch";
+          document.getElementById("btnFilter").textContent =
+            onlyWords ? "Nur Vokabeln: EIN" : "Nur Vokabeln: AUS";
+        }
 
+        document.getElementById("btnDirection").addEventListener("click", () => {
+          direction = direction === "en-de" ? "de-en" : "en-de";
+          updateButtons();
+          if (questions.length) { answers = []; index = 0; questions = buildQuestions(currentPool()); showQuestion(); }
+        });
+
+        document.getElementById("btnFilter").addEventListener("click", () => {
+          onlyWords = !onlyWords;
+          updateButtons();
+          start(); // reconstruit le questionnaire avec la base filtrée
+});
       // ─── Affichage d'une question ─────────────────────────────────────
       function showQuestion() {
         const q = questions[index];
@@ -137,17 +166,17 @@
         stage.innerHTML =
           '<div class="qmeta"><span>Frage ' + (index + 1) + " / " + questions.length + '</span><span id="chosenLabel"></span></div>' +
           '<div class="progress-track"><div class="progress-fill" style="width:' + pct + '%"></div></div>' +
-          '<div class="qcard"><p class="qlabel">Wähle die deutsche Übersetzung von</p><p class="qtext">' + q.target.front + "</p></div>" +
+          '<div class="qcard"><p class="qlabel">Wähle die richtige Übersetzung von</p><p class="qtext">' + side(q.target).prompt + "</p></div>" +
           '<div class="options" id="options"></div>' +
           '<button class="btn" id="btnNext" style="display:none"></button>';
 
-        const box = document.getElementById("options");
-        q.options.forEach((opt) => {
-          const b = document.createElement("button");
-          b.className = "option";
-          b.textContent = opt.back;
-          b.addEventListener("click", () => choose(opt, b));
-          box.appendChild(b);
+          const box = document.getElementById("options");
+          q.options.forEach((opt) => {
+            const b = document.createElement("button");
+            b.className = "option";
+            b.textContent = side(opt).answer;
+            b.addEventListener("click", () => choose(opt, b));
+            box.appendChild(b);
         });
       }
 
@@ -156,7 +185,7 @@
         const q = questions[index];
         answers[index] = {
           target: q.target,
-          chosen: opt.back,
+          chosen: side(opt).answer,
           correct: opt.id === q.target.id
         };
         btn.classList.add("chosen");
@@ -170,7 +199,12 @@
           index < questions.length ? showQuestion() : showResult();
         });
       }
-
+      // -----
+      function side(w) {
+          return direction === "en-de"
+          ? { prompt: w.front, answer: w.back }
+          : { prompt: w.back, answer: w.front };
+        }
       // ─── Résultat final ───────────────────────────────────────────────
       function showResult() {
         const score = answers.filter((a) => a.correct).length;
@@ -189,8 +223,7 @@
           '<div class="result-head">' +
             '<div class="result-pct">' + pct + "%</div>" +
             '<div class="result-verdict">' + verdict + "</div>" +
-            '<div class="result-score">' + score + " richtige" + (score > 1 ? "s" : "") + " Antwort" + (score > 1 ? "en" : "") +
-              " sur " + answers.length + "</div>" +
+            '<div class="result-score">' + score + " richtige Antwort" + (score > 1 ? "en" : "") + " von " + answers.length + "</div>" +
           "</div>" +
           '<h2 class="section">Übersicht der Antworten</h2>' +
           '<div id="review"></div>' +
@@ -202,10 +235,9 @@
           const div = document.createElement("div");
           div.className = "review " + (a.correct ? "good" : "bad");
           div.innerHTML =
-            '<span class="mark">' + (a.correct ? "✓" : "✗") + "</span>" +
-            '<div class="word">' + a.target.front + "</div>" +
-            '<div class="answers">Correct : ' + a.target.back +
-              (a.correct ? "" : " — Votre réponse : " + a.chosen) + "</div>";
+          '<div class="word">' + side(a.target).prompt + "</div>" +
+          '<div class="answers">Richtig: ' + side(a.target).answer +
+          (a.correct ? "" : " — Ihre Antwort: " + a.chosen) + "</div>";
           review.appendChild(div);
         });
 
@@ -215,7 +247,7 @@
           const missed = answers.filter((a) => !a.correct).map((a) => a.target);
           if (missed.length < 4) { start(); return; }
           words = shuffle(words.filter((w) => !missed.includes(w))).concat(missed);
-          questions = buildQuestions();
+          questions = buildQuestions(currentPool());
           answers = [];
           index = 0;
           showQuestion();
