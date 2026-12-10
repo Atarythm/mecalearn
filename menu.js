@@ -40,7 +40,8 @@ function injectMenu(currentPage) {
   const links = [
     { href: "index.html",       label: "Startseite" },
     { href: "english-voc.html", label: "Vokabeltrainer" },
-    { href: "mc-fragen.html",   label: "MC-Fragen" }
+    { href: "mc-fragen.html",   label: "MC-Fragen" },
+    { href: "worter-lernen.html", label: "Wörter lernen"}
   ];
 
   const nav = document.createElement("nav");
