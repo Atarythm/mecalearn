@@ -62,14 +62,18 @@
     <main class="container">
       <div id="menu-placeholder"></div>
       <header>
+
         <h1>Fragebogen</h1>
-        <div style="display:flex; gap:10px; margin-bottom:16px;">
-          <button class="btn" id="btnDirection" style="flex:1; margin-top:0; font-size:13px; padding:10px;"></button>
-          <button class="btn" id="btnFilter" style="flex:1; margin-top:0; font-size:13px; padding:10px;"></button>
-        </div>
+
         <span class="badge" id="wordCount">…</span>
+
       </header>
+      <div style="display:flex; gap:10px; margin-bottom:16px;">
+        <button class="btn" id="btnDirection" style="flex:1; margin-top:0; font-size:13px; padding:10px;"></button>
+        <button class="btn" id="btnFilter" style="flex:1; margin-top:0; font-size:13px; padding:10px;"></button>
+      </div>
       <div id="stage"></div>
+
     </main>
 
     <script>
@@ -254,6 +258,7 @@
         });
       }
     </script>
+
     <script src="menu.js"></script>
    <script>injectMenu("mc-fragen.html");</script>
   </body>
