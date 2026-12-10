@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="de">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Vokabeln lernen</title>
+    <style>
+      :root {
+        font-family: Inter, system-ui, -apple-system, sans-serif;
+        color: #0f172a;
+        background: #f8fafc;
+      }
+      * { box-sizing: border-box; }
+      body { margin: 0; }
+      .container { max-width: 480px; margin: 0 auto; padding: 24px 16px 48px; }
+      header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+      header h1 { font-size: 20px; margin: 0; }
+      .badge { background: #e2e8f0; color: #475569; font-size: 13px; padding: 4px 10px; border-radius: 999px; }
+      .counter { text-align: center; font-size: 13px; color: #64748b; margin-bottom: 12px; }
+      .learning-card {
+        background: #fff; border: 1px solid #e2e8f0; border-radius: 16px;
+        box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+        display: flex; flex-direction: column; align-items: center;
+        padding: 28px 20px; gap: 18px; text-align: center;
+        animation: appear 0.35s ease;
+      }
+      @keyframes appear {
+        from { opacity: 0; transform: translateY(8px); }
+        to { opacity: 1; transform: translateY(0); }
+      }
+      .word-en { font-size: 28px; font-weight: 700; }
+      .word-de { font-size: 24px; font-weight: 600; color: #1d4ed8; }
+      .btn {
+        width: 100%; border: 0; border-radius: 10px; padding: 14px;
+        font-size: 15px; cursor: pointer; background: #2563eb; color: #fff; margin-top: 20px;
+      }
+      .btn:hover { filter: brightness(0.96); }
+      .empty { text-align: center; color: #64748b; padding: 32px 16px;
+        background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; }
+      .finished { text-align: center; padding: 24px; }
+      .finished h2 { font-size: 20px; margin: 0 0 8px; }
+      .finished p { color: #64748b; font-size: 14px; margin: 0 0 20px; }
+      .hint { font-size: 12px; color: #94a3b8; text-align: center; margin-top: 12px; }
+    </style>
+  </head>
+  <body>
+    <main class="container">
+        <div id="menu-placeholder"></div>
+      <header>
+        <h1>Vokabeln lernen</h1>
+        <span class="badge" id="wordCount">…</span>
+      </header>
+      <p class="counter" id="counter"></p>
+      <div id="stage"></div>
+      <p class="hint">Tipp: Mit der Leertaste oder dem Pfeil nach rechts gelangen Sie zur nächsten Karte.</p>
+    </main>
+
+    <script>
+      // ─── Configuration : même base centrale que les autres pages ───────
+      const CENTRAL_URL = "words.json";
+
+      // Filtre : ne garder que les cartes de mots (identifiants "u3-w…"),
+      // pas les cartes de phrases d'exemple ("u3-s…").
+      const WORD_PATTERN = /^u3-w\d+$/;
+
+      const SAMPLE_WORDS = [
+        { id: "u3-w01", front: "skyscraper", back: "der Wolkenkratzer" },
+        { id: "u3-w02", front: "church", back: "die Kirche" },
+        { id: "u3-w03", front: "bridge", back: "die Brücke" },
+        { id: "u3-w04", front: "museum", back: "das Museum" },
+        { id: "u3-w05", front: "library", back: "die Bibliothek" },
+        { id: "u3-w06", front: "famous", back: "berühmt" }
+      ];
+
+      // ─── État ─────────────────────────────────────────────────────────
+      let words = [];
+      let queue = [];
+      let index = 0;
+
+      function shuffle(arr) {
+        const a = [...arr];
+        for (let i = a.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [a[i], a[j]] = [a[j], a[i]];
+        }
+        return a;
+      }
+
+      // ─── Chargement de la base centrale, filtrée sur les mots ─────────
+      fetch(CENTRAL_URL)
+        .then((r) => { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
+        .then((data) => { words = data.filter((w) => WORD_PATTERN.test(w.id)); })
+        .catch(() => { words = SAMPLE_WORDS; })
+        .finally(start);
+
+      function start() {
+        document.getElementById("wordCount").textContent = words.length + " Wörter";
+        queue = shuffle(words);
+        index = 0;
+        showCard();
+      }
+
+      // ─── Affichage d'une carte : mot et traduction du même côté ───────
+      function showCard() {
+        const stage = document.getElementById("stage");
+
+        if (index >= queue.length) {
+          stage.innerHTML =
+            '<div class="empty finished">' +
+              "<h2>Serie beendet</h2>" +
+              "<p>Sie haben alle " + queue.length + " Karten dieser Serie gesehen.</p>" +
+              '<button class="btn" id="btnRestart">In neuer Reihenfolge neu starten</button>' +
+            "</div>";
+          document.getElementById("btnRestart").addEventListener("click", start);
+          document.getElementById("counter").textContent = "";
+          return;
+        }
+
+        const card = queue[index];
+        document.getElementById("counter").textContent =
+          "Karte " + (index + 1) + " / " + queue.length;
+
+        stage.innerHTML =
+          '<div class="learning-card">' +
+            '<div class="word-en">' + card.front + "</div>" +
+            '<div class="word-de">' + card.back + "</div>" +
+          "</div>" +
+          '<button class="btn" id="btnNext">Nächste Karte</button>';
+
+        document.getElementById("btnNext").addEventListener("click", next);
+      }
+
+      function next() {
+        index++;
+        showCard();
+      }
+
+      // ─── Navigation au clavier ────────────────────────────────────────
+      document.addEventListener("keydown", (e) => {
+        if ((e.code === "Space" || e.code === "ArrowRight") && index < queue.length) {
+          e.preventDefault();
+          next();
+        }
+      });
+    </script>
+    <script src="menu.js"></script>
+   <script>injectMenu("worter-lernen.html");</script>
+  </body>
+</html>
