@@ -122,6 +122,20 @@
         index = 0;
         showQuestion();
       }
+      // Retire les indications entre parenthèses : (AmE), (pl), (adj)…
+      function clean(s) {
+          return s.replace(/\([^)]*\)/g, "").replace(/\s+/g, " ").trim();
+        }
+
+// Décompose un mot en variantes acceptables, normalisées :
+// "cab (AmE) / taxi (BrE)" → ["cab", "taxi"]
+    function variants(front) {
+        return clean(front)
+          .split("/")
+          .map((s) => normalize(s))
+          .filter(Boolean);
+        }
+
 
       // ─── Affichage d'une question ─────────────────────────────────────
       function showQuestion() {
@@ -133,7 +147,7 @@
             '</span><span id="chosenLabel"></span></div>' +
           '<div class="progress-track"><div class="progress-fill" style="width:' + pct + '%"></div></div>' +
           '<div class="qcard"><p class="qlabel">Schreibe auf Englisch</p>' +
-            '<p class="qtext">' + w.back + "</p></div>" +
+            '<p class="qtext">' + clean(w.back) + "</p></div>" +
           '<input class="input" id="typed" autocomplete="off" autocorrect="off" ' +
             'autocapitalize="off" spellcheck="false" placeholder="Englisches Wort…">' +
           '<div class="feedback" id="feedback"></div>' +
@@ -172,29 +186,36 @@
 
       // Tolérance : 1 faute pour les mots courts, 2 à partir de 8 lettres
       function isAcceptable(typed, target) {
-        const t = normalize(typed), r = normalize(target);
+        const t = normalize(typed);
         if (!t) return false;
-        const allowed = r.length >= 8 ? 2 : 1;
-        return levenshtein(t, r) <= allowed;
+        return variants(target).some((r) => {
+          const allowed = r.length >= 8 ? 2 : 1;
+          return levenshtein(t, r) <= allowed;
+        });
       }
 
       function check(w, input) {
         if (answers[index]) return;
         const typed = input.value;
-        const exact = normalize(typed) === normalize(w.front);
+        const typedNorm = normalize(typed);
+        const vs = variants(w.front);
+        const exact = vs.includes(typedNorm);
         const nearMiss = !exact && isAcceptable(typed, w.front);
 
         answers[index] = { word: w, typed, correct: exact || nearMiss, nearMiss };
+
+        // Formes acceptées, affichées avec leur casse d'origine : "cab / taxi"
+        const display = clean(w.front).split("/").map((s) => s.trim()).join(" / ");
 
         const fb = document.getElementById("feedback");
         if (exact) {
           fb.textContent = "Richtig!";
           fb.className = "feedback good";
         } else if (nearMiss) {
-          fb.textContent = "Fast richtig — als korrekt gewertet. Richtig: " + w.front;
+          fb.textContent = "Fast richtig — als korrekt gewertet. Richtig: " + display;
           fb.className = "feedback good";
         } else {
-          fb.textContent = "Falsch. Richtig: " + w.front;
+          fb.textContent = "Falsch. Richtig: " + display;
           fb.className = "feedback bad";
         }
 
@@ -241,7 +262,8 @@
           div.className = "review " + (a.correct ? "good" : "bad");
           div.innerHTML =
             '<span class="mark">' + (a.correct ? "✓" : "✗") + "</span>" +
-            '<div class="word">' + a.word.back + " → " + a.word.front +
+            '<div class="word">' + a.word.back + " → " +
+              clean(a.word.front).split("/").map((s) => s.trim()).join(" / ") +
               (a.nearMiss && a.correct ? " <em>(kleine Schreibfehler toleriert)</em>" : "") + "</div>" +
             '<div class="answers">' + (a.typed.trim() ? "Deine Antwort: " + a.typed : "Keine Antwort") + "</div>";
           review.appendChild(div);
