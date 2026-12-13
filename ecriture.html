@@ -1,0 +1,256 @@
+<!doctype html>
+<html lang="de">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Schreibtest</title>
+    <style>
+      :root {
+        font-family: Inter, system-ui, -apple-system, sans-serif;
+        color: #0f172a;
+        background: #f8fafc;
+      }
+      * { box-sizing: border-box; }
+      body { margin: 0; }
+      .container { max-width: 560px; margin: 0 auto; padding: 24px 16px 48px; }
+      header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+      header h1 { font-size: 20px; margin: 0; }
+      .badge { background: #e2e8f0; color: #475569; font-size: 13px; padding: 4px 10px; border-radius: 999px; }
+      .qmeta { display: flex; justify-content: space-between; align-items: center; font-size: 13px; color: #64748b; margin-bottom: 12px; }
+      .progress-track { background: #e2e8f0; border-radius: 999px; height: 6px; overflow: hidden; margin-bottom: 20px; }
+      .progress-fill { background: #2563eb; height: 100%; transition: width 0.3s; }
+      .qcard {
+        background: #fff; border: 1px solid #e2e8f0; border-radius: 14px;
+        box-shadow: 0 1px 3px rgba(0,0,0,0.06); text-align: center; padding: 28px 16px; margin-bottom: 16px;
+      }
+      .qlabel { font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: #94a3b8; margin-bottom: 6px; }
+      .qtext { font-size: 26px; font-weight: 700; margin: 0; }
+      .input {
+        width: 100%; padding: 14px; font-size: 16px; border: 1px solid #e2e8f0;
+        border-radius: 10px; background: #fff; color: #0f172a; text-align: center;
+      }
+      .input:focus { outline: 2px solid #2563eb; border-color: transparent; }
+      .btn {
+        width: 100%; border: 0; border-radius: 10px; padding: 14px; margin-top: 16px;
+        font-size: 15px; cursor: pointer; background: #2563eb; color: #fff;
+      }
+      .btn:hover { filter: brightness(0.96); }
+      .btn-outline { background: #fff; color: #0f172a; border: 1px solid #cbd5e1; }
+      .empty { text-align: center; color: #64748b; padding: 32px 16px;
+        background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; }
+      .feedback { text-align: center; font-size: 14px; margin-top: 10px; min-height: 20px; }
+      .feedback.good { color: #15803d; }
+      .feedback.bad { color: #b91c1c; }
+      .result-head { text-align: center; background: #fff; border: 1px solid #e2e8f0;
+        border-radius: 14px; padding: 28px 16px; margin-bottom: 20px; }
+      .result-pct { font-size: 44px; font-weight: 800; color: #1d4ed8; }
+      .result-verdict { font-size: 20px; font-weight: 700; margin-top: 4px; }
+      .result-score { font-size: 14px; color: #64748b; margin-top: 8px; }
+      .review { margin-bottom: 8px; border-radius: 10px; padding: 12px 14px; font-size: 14px; }
+      .review.good { background: #dcfce7; }
+      .review.bad { background: #fee2e2; }
+      .review .word { font-weight: 600; }
+      .review .answers { font-size: 13px; color: #334155; margin-top: 2px; }
+      .review .mark { float: right; font-weight: 700; }
+      .review.good .mark { color: #15803d; }
+      .review.bad .mark { color: #b91c1c; }
+      h2.section { font-size: 16px; margin: 24px 0 12px; }
+    </style>
+  </head>
+  <body>
+    <main class="container">
+      <div id="menu-placeholder"></div>
+      <header>
+        <h1>Schreibtest</h1>
+        <span class="badge" id="wordCount">…</span>
+      </header>
+      <div id="stage"></div>
+    </main>
+
+    <script>
+      // ─── Configuration ────────────────────────────────────────────────
+      const CENTRAL_URL = "words.json";
+
+      // Motif valable pour toutes les unités : u3-w01, u4-w01, etc.
+      // Seules les cartes de MOTS sont utilisées, jamais les phrases (…-s…).
+      const WORD_ID = /^u\d+-w\d+$/;
+      const QUESTION_COUNT = 10;
+
+      const SAMPLE_WORDS = [
+        { id: "u3-w01", front: "skyscraper", back: "der Wolkenkratzer" },
+        { id: "u3-w02", front: "church", back: "die Kirche" },
+        { id: "u3-w03", front: "bridge", back: "die Brücke" },
+        { id: "u3-w04", front: "museum", back: "das Museum" },
+        { id: "u3-w05", front: "library", back: "die Bibliothek" },
+        { id: "u3-w06", front: "famous", back: "berühmt" },
+        { id: "u3-w07", front: "supermarket", back: "der Supermarkt" },
+        { id: "u3-w08", front: "pharmacy", back: "die Apotheke" }
+      ];
+
+      // ─── État ─────────────────────────────────────────────────────────
+      let words = [];    // cartes de mots issues de la base centrale
+      let queue = [];    // les mots du test en cours
+      let answers = [];  // [{ word, typed, correct, nearMiss }]
+      let index = 0;
+
+      function shuffle(arr) {
+        const a = [...arr];
+        for (let i = a.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [a[i], a[j]] = [a[j], a[i]];
+        }
+        return a;
+      }
+
+      // ─── Chargement de la base centrale, filtrée sur les mots ─────────
+      fetch(CENTRAL_URL)
+        .then((r) => { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
+        .then((data) => { words = data.filter((w) => WORD_ID.test(w.id)); })
+        .catch(() => { words = SAMPLE_WORDS; })
+        .finally(start);
+
+      function start() {
+        document.getElementById("wordCount").textContent = words.length + " Wörter";
+        if (words.length < QUESTION_COUNT) {
+          document.getElementById("stage").innerHTML =
+            '<div class="empty">Zu wenige Wörter in der Wortliste ' +
+            "(" + words.length + " statt " + QUESTION_COUNT + ").</div>";
+          return;
+        }
+        queue = shuffle(words).slice(0, QUESTION_COUNT);
+        answers = [];
+        index = 0;
+        showQuestion();
+      }
+
+      // ─── Affichage d'une question ─────────────────────────────────────
+      function showQuestion() {
+        const w = queue[index];
+        const stage = document.getElementById("stage");
+        const pct = Math.round((index / queue.length) * 100);
+        stage.innerHTML =
+          '<div class="qmeta"><span>Wort ' + (index + 1) + " / " + queue.length +
+            '</span><span id="chosenLabel"></span></div>' +
+          '<div class="progress-track"><div class="progress-fill" style="width:' + pct + '%"></div></div>' +
+          '<div class="qcard"><p class="qlabel">Schreibe auf Englisch</p>' +
+            '<p class="qtext">' + w.back + "</p></div>" +
+          '<input class="input" id="typed" autocomplete="off" autocorrect="off" ' +
+            'autocapitalize="off" spellcheck="false" placeholder="Englisches Wort…">' +
+          '<div class="feedback" id="feedback"></div>' +
+          '<button class="btn" id="btnCheck">Prüfen</button>' +
+          '<button class="btn btn-outline" id="btnNext" style="display:none"></button>';
+
+        const input = document.getElementById("typed");
+        input.focus();
+        input.addEventListener("keydown", (e) => {
+          if (e.key === "Enter") document.getElementById("btnCheck").click();
+        });
+        document.getElementById("btnCheck").addEventListener("click", () => check(w, input));
+      }
+
+      // ─── Distance de Levenshtein : tolérance aux petites fautes ───────
+      function levenshtein(a, b) {
+        const m = a.length, n = b.length;
+        const d = Array.from({ length: m + 1 }, (_, i) => [i, ...Array(n).fill(0)]);
+        for (let j = 1; j <= n; j++) d[0][j] = j;
+        for (let i = 1; i <= m; i++)
+          for (let j = 1; j <= n; j++)
+            d[i][j] = Math.min(
+              d[i - 1][j] + 1,
+              d[i][j - 1] + 1,
+              d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)
+            );
+        return d[m][n];
+      }
+
+      // Norme la saisie : minuscules, sans accents ni ponctuation finale
+      function normalize(s) {
+        return s.trim().toLowerCase()
+          .normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+          .replace(/[^a-z0-9 ]/g, "");
+      }
+
+      // Tolérance : 1 faute pour les mots courts, 2 à partir de 8 lettres
+      function isAcceptable(typed, target) {
+        const t = normalize(typed), r = normalize(target);
+        if (!t) return false;
+        const allowed = r.length >= 8 ? 2 : 1;
+        return levenshtein(t, r) <= allowed;
+      }
+
+      function check(w, input) {
+        if (answers[index]) return;
+        const typed = input.value;
+        const exact = normalize(typed) === normalize(w.front);
+        const nearMiss = !exact && isAcceptable(typed, w.front);
+
+        answers[index] = { word: w, typed, correct: exact || nearMiss, nearMiss };
+
+        const fb = document.getElementById("feedback");
+        if (exact) {
+          fb.textContent = "Richtig!";
+          fb.className = "feedback good";
+        } else if (nearMiss) {
+          fb.textContent = "Fast richtig — als korrekt gewertet. Richtig: " + w.front;
+          fb.className = "feedback good";
+        } else {
+          fb.textContent = "Falsch. Richtig: " + w.front;
+          fb.className = "feedback bad";
+        }
+
+        input.disabled = true;
+        document.getElementById("btnCheck").style.display = "none";
+        const nextBtn = document.getElementById("btnNext");
+        nextBtn.style.display = "block";
+        nextBtn.textContent = index + 1 < queue.length ? "Nächstes Wort" : "Ergebnis anschauen";
+        nextBtn.addEventListener("click", () => {
+          index++;
+          index < queue.length ? showQuestion() : showResult();
+        });
+        nextBtn.focus();
+      }
+
+      // ─── Résultat final ───────────────────────────────────────────────
+      function showResult() {
+        const score = answers.filter((a) => a.correct).length;
+        const pct = Math.round((score / answers.length) * 100);
+        const verdict =
+          pct === 100 ? "Perfekt" :
+          pct >= 90  ? "Hervorragend" :
+          pct >= 80  ? "Sehr gut" :
+          pct >= 70  ? "Gut" :
+          pct >= 60  ? "Mittelgut" :
+          pct >= 50  ? "Kann besser sein" :
+                       "Das musst du nochmals lernen!";
+
+        const stage = document.getElementById("stage");
+        stage.innerHTML =
+          '<div class="result-head">' +
+            '<div class="result-pct">' + pct + "%</div>" +
+            '<div class="result-verdict">' + verdict + "</div>" +
+            '<div class="result-score">' + score + " richtige Antwort" + (score > 1 ? "en" : "") +
+              " von " + answers.length + "</div>" +
+          "</div>" +
+          '<h2 class="section">Übersicht der Antworten</h2>' +
+          '<div id="review"></div>' +
+          '<button class="btn" id="btnRestart">Neuer Schreibtest</button>';
+
+        const review = document.getElementById("review");
+        answers.forEach((a) => {
+          const div = document.createElement("div");
+          div.className = "review " + (a.correct ? "good" : "bad");
+          div.innerHTML =
+            '<span class="mark">' + (a.correct ? "✓" : "✗") + "</span>" +
+            '<div class="word">' + a.word.back + " → " + a.word.front +
+              (a.nearMiss && a.correct ? " <em>(kleine Schreibfehler toleriert)</em>" : "") + "</div>" +
+            '<div class="answers">' + (a.typed.trim() ? "Deine Antwort: " + a.typed : "Keine Antwort") + "</div>";
+          review.appendChild(div);
+        });
+
+        document.getElementById("btnRestart").addEventListener("click", start);
+      }
+    </script>
+    <script src="menu.js"></script>
+    <script>injectMenu("ecriture.html");</script>
+  </body>
+</html>

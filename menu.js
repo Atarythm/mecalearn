@@ -42,8 +42,8 @@ function injectMenu(currentPage) {
     { href: "worter-lernen.html", label: "Wörter lernen"},
     { href: "english-voc.html", label: "Vokabeltrainer" },
     { href: "mc-fragen.html",   label: "MC-Fragen" },
-    { href: "lueckentext.html",   label: "Lückentext" }
-
+    { href: "lueckentext.html",   label: "Lückentext" },
+      { href: "ecriture.html",   label: "Schreibtest" }
   ];
 
   const nav = document.createElement("nav");
