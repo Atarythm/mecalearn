@@ -60,6 +60,10 @@
       h2.section { font-size: 16px; margin: 24px 0 12px; }
       .btn-outline { background: #fff; color: #0f172a; border: 1px solid #cbd5e1; }
     </style>
+    <link rel="manifest" href="manifest.json" />
+    <meta name="theme-color" content="#2563eb" />
+    <link rel="icon" href="icon-192.png" type="image/png" sizes="192x192" />
+    <link rel="apple-touch-icon" href="icon-192.png" />
   </head>
   <body>
     <main class="container">
@@ -256,5 +260,12 @@
     </script>
     <script src="menu.js"></script>
     <script>injectMenu("lueckentest.html");</script>
+    <script>
+      if ("serviceWorker" in navigator) {
+        navigator.serviceWorker.register("sw.js").catch(function () {
+          /* en cas d'échec, le site fonctionne normalement en ligne */
+        });
+      }
+    </script>
   </body>
 </html>

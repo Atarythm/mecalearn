@@ -60,6 +60,10 @@
       .btn-sm { flex: none; width: auto; padding: 8px 14px; margin-top: 12px; font-size: 13px; }
       .empty { text-align: center; color: #64748b; padding: 32px 16px; }
     </style>
+    <link rel="manifest" href="manifest.json" />
+    <meta name="theme-color" content="#2563eb" />
+    <link rel="icon" href="icon-192.png" type="image/png" sizes="192x192" />
+    <link rel="apple-touch-icon" href="icon-192.png" />
   </head>
   <body>
     <main class="container">
@@ -334,5 +338,12 @@
     </script>
     <script src="menu.js"></script>
     <script>injectMenu("english-voc.html");</script>
+    <script>
+      if ("serviceWorker" in navigator) {
+        navigator.serviceWorker.register("sw.js").catch(function () {
+          /* en cas d'échec, le site fonctionne normalement en ligne */
+        });
+      }
+    </script>
   </body>
 </html>
